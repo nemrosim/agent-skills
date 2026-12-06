@@ -11,13 +11,14 @@ The skills are generic. Anything specific to a project (the pull request templat
 
 ## Use it in a project
 
-Install a release by its tag, as a dev dependency:
+Install a release by its tag, as a dev dependency, and link its skills:
 
 ```bash
 npm install -D "github:nemrosim/agent-skills#v1.1.0"
+npx agent-skills link
 ```
 
-and link the skills on every install:
+`npm install <package>` doesn't run the project's own `prepare`, hence the second command. Every later `npm install` and `npm ci` links the skills through `prepare`:
 
 ```json
 {
@@ -51,9 +52,10 @@ The `.claude/skills` and `.cursor/skills` links can be committed or ignored: the
 ```bash
 git ls-remote --tags https://github.com/nemrosim/agent-skills   # released versions
 npm install -D "github:nemrosim/agent-skills#v1.2.0"            # move to one
+npx agent-skills link                                           # update the links
 ```
 
-`package.json` names the tag and `package-lock.json` records its commit, so every clone and CI run gets exactly that version. `npm install` re-runs `prepare`, which updates the links. Read `CHANGELOG.md` for what changed.
+`package.json` names the tag and `package-lock.json` records its commit, so every clone and CI run gets exactly that version. Read `CHANGELOG.md` for what changed.
 
 ## Release a new version
 
