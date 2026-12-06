@@ -2,58 +2,68 @@
 
 My agent skills, kept in one place and installed into each project at a fixed version, instead of copying them from repo to repo.
 
-| Skill         | What it does                                                                                   |
-| ------------- | ---------------------------------------------------------------------------------------------- |
-| `draft-pr`    | `/draft-pr`: commit message and checklist in the terminal, PR description in `draft-pr.md`     |
+| Skill         | What it does                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `draft-pr`    | `/draft-pr`: commit message and checklist in the terminal, PR description in `draft-pr.md`  |
 | `pr-comments` | `/pr-comments <PR URL>`: triages a PR's review comments and applies the ones worth applying |
 
 The skills are generic. Anything specific to a project (the pull request template, the Jira link, the checklist, allowed commit types) comes from that project's own files: `.github/PULL_REQUEST_TEMPLATE.md`, `AGENTS.md`, `CLAUDE.md`.
 
 ## Use it in a project
 
-The project installs this repo by tag as a dev dependency, and the [`skills` CLI](https://github.com/vercel-labs/skills) links every `skills/<name>/SKILL.md` into the agents' folders (`.agents/skills/` for Cursor and others, `.claude/skills/` for Claude Code) on every `npm install`:
+Install a release by its tag, as a dev dependency:
 
 ```bash
-npm install -D skills "github:nemrosim/agent-skills#v1.0.0"
+npm install -D "github:nemrosim/agent-skills#v1.1.0"
 ```
+
+and link the skills on every install:
 
 ```json
 {
   "scripts": {
-    "prepare": "skills sync -a claude-code cursor -y"
+    "prepare": "agent-skills link"
   }
 }
 ```
 
-Then git-ignore the links, since `npm install` recreates them:
+`agent-skills link` (no dependencies, Node 18+) creates relative links:
 
-```gitignore
-# Agent skills linked from @nemrosim/agent-skills by `skills sync`
-/.agents/skills/draft-pr
-/.agents/skills/pr-comments
-/.claude/skills/draft-pr
-/.claude/skills/pr-comments
+```text
+.agents/skills/<name>  -> node_modules/@nemrosim/agent-skills/skills/<name>   (Cursor, Codex, …)
+.claude/skills/<name>  -> ../../.agents/skills/<name>                          (Claude Code)
+.cursor/skills/<name>  -> ../../.agents/skills/<name>                          (Cursor)
 ```
 
-Commit `skills-lock.json`: it records each skill's package version and content hash, and `skills sync` in CI fails when the installed skills don't match it.
+A real folder the project already has under a skill's name is kept, with a warning: remove it to use the packaged skill. Links to a skill a newer version no longer ships are removed.
+
+Git-ignore the `.agents/skills` links, since they point into `node_modules` and `npm install` recreates them:
+
+```gitignore
+/.agents/skills/draft-pr
+/.agents/skills/pr-comments
+```
+
+The `.claude/skills` and `.cursor/skills` links can be committed or ignored: they only point at `.agents/skills`.
 
 ## Check for and take an update
 
 ```bash
 git ls-remote --tags https://github.com/nemrosim/agent-skills   # released versions
-npm install -D "github:nemrosim/agent-skills#v1.1.0"            # move to one
+npm install -D "github:nemrosim/agent-skills#v1.2.0"            # move to one
 ```
 
-`npm install` re-runs `skills sync`, which updates the links and `skills-lock.json`. Read `CHANGELOG.md` for what changed.
+`package.json` names the tag and `package-lock.json` records its commit, so every clone and CI run gets exactly that version. `npm install` re-runs `prepare`, which updates the links. Read `CHANGELOG.md` for what changed.
 
 ## Release a new version
 
-1. Edit the skill under `skills/<name>/SKILL.md` (or add a new `skills/<name>/` folder).
-2. Add a `CHANGELOG.md` entry and raise `version` in `package.json` (minor for a new skill or behaviour, patch for wording, major when a project has to change something to keep working).
-3. Commit, tag and push:
+1. Edit a skill under `skills/<name>/SKILL.md`, or add a `skills/<name>/` folder.
+2. Run `npm test`.
+3. Add a `CHANGELOG.md` entry and raise `version` in `package.json`: minor for a new skill or behaviour, patch for wording, major when a project has to change something to keep working.
+4. Commit, tag and push:
 
    ```bash
-   git commit -am "chore: release v1.1.0"
-   git tag v1.1.0
+   git commit -am "chore: release v1.2.0"
+   git tag v1.2.0
    git push && git push --tags
    ```

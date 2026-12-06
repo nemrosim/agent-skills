@@ -1,14 +1,25 @@
 {
   "name": "@nemrosim/agent-skills",
-  "version": "1.0.0",
-  "description": "Personal agent skills (Claude Code, Cursor, …), installed into projects with the skills CLI",
+  "version": "1.1.0",
+  "description": "Personal agent skills (Claude Code, Cursor, …), installed into projects by tag and linked with `agent-skills link`",
   "private": true,
   "license": "UNLICENSED",
+  "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nemrosim/agent-skills.git"
   },
+  "bin": {
+    "agent-skills": "bin/agent-skills.mjs"
+  },
   "files": [
+    "bin/agent-skills.mjs",
     "skills"
-  ]
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test 'bin/*.test.mjs'"
+  }
 }
