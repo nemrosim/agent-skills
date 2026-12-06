@@ -1,6 +1,6 @@
 {
   "name": "@nemrosim/agent-skills",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Personal agent skills (Claude Code, Cursor, …), installed into projects by tag and linked with `agent-skills link`",
   "private": true,
   "license": "UNLICENSED",

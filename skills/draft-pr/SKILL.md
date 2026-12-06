@@ -2,8 +2,9 @@
 name: draft-pr
 description: >-
   Use when the user runs /draft-pr or asks for a commit message and PR
-  description for the current uncommitted changes. Writes the PR description
-  to draft-pr.md and prints the checklist and commit message.
+  description, for the current uncommitted changes or for a pull request
+  (/draft-pr <PR URL or number>). Writes the PR description to draft-pr.md
+  and prints the checklist and commit message.
 disable-model-invocation: true
 ---
 
@@ -17,9 +18,14 @@ The project decides the details: its pull request template, its agent rules (`AG
 
 ## 1. Read the changes
 
-- `git status`, `git diff`, `git diff --cached`, and read untracked files
+What to describe:
+
+- **No argument**: the uncommitted changes. `git status`, `git diff`, `git diff --cached`, and read untracked files. No uncommitted changes → say so and stop.
+- **A pull request** (URL, `owner/repo#123` or a number): that PR's changes, read-only. `gh pr view <pr> --json title,body,baseRefName,headRefName,commits,files` and `gh pr diff <pr>`. Never edit the PR on GitHub. Keep what its current description adds to the template's empty sections (screenshots, related PRs), and say so.
+
+Then:
+
 - `git log -5 --oneline` for the repo's commit style
-- No uncommitted changes → say so and stop.
 - A secret file (`.env`, credentials, tokens) in the diff → warn about it; never quote it.
 - `draft-pr.md` not git-ignored (`git check-ignore draft-pr.md` prints nothing) → still write it, and tell the user to add `/draft-pr.md` to `.gitignore`.
 
@@ -62,12 +68,24 @@ The template's Jira section shows the ticket format, as a link (`https://<site>.
 Start from the project's pull request template: `.github/PULL_REQUEST_TEMPLATE.md`, `.github/pull_request_template.md`, `docs/pull_request_template.md` or `pull_request_template.md`. Keep everything in it (comments, headings, empty sections, placeholder lines), filling in only:
 
 - **The description section** (the template's first section, such as `## 📄 Description` or `## Description`): the sections from step 2 as `###` headings (`### Features`, `### Fixes`, `### Tech debt updates`), in that order, with no blank line between a heading and its bullets. Leave out a section that has no changes.
+- **The changes section** (such as `## 📦 Changes`): the node packages the changes add, remove or move to another version, as a `diff` block (see below).
 - **The Jira section**: the ticket from step 4.
 - **The checklist section**: the checklist from step 3. An item that's done is `- [x] <item>`. An item that's not needed is struck through, with its reason after it: `- [ ] ~~<item>~~ — not needed: <reason>`. An item that's missing is `- [ ] <item> — missing: <what>`.
 
 Leave every other section as the template has it (empty sections stay empty).
 
-No template → write the description sections under `## Description`, then the checklist under `## Checklist`.
+**Package changes.** Compare `package.json` before and after (`git diff -- package.json`, or `gh pr diff` for a PR) in `dependencies`, `devDependencies`, `peerDependencies` and `optionalDependencies`. Copy each changed entry exactly as `package.json` has it, one per line: an added package as a `+` line, a removed one as a `-` line, a new version as the old `-` line followed by the new `+` line. Leave out lock-file-only changes and everything else in `package.json` (scripts, settings). No package changed → leave the section empty.
+
+````markdown
+```diff
++ "@nemrosim/agent-skills": "github:nemrosim/agent-skills#v1.1.0",
+- "left-pad": "^1.3.0",
+- "react-router-dom": "^7.9.0",
++ "react-router-dom": "^7.10.1",
+```
+````
+
+No template → write the description sections under `## Description`, the package changes (if any) under `## Changes`, then the checklist under `## Checklist`.
 
 Each bullet:
 
@@ -110,6 +128,10 @@ A template with Description, Changes, JIRA Issue, Screenshots/Videos, Checklist 
 - Changed the mock generator so it no longer creates empty mocks for simple value lists
 
 ## 📦 Changes
+
+```diff
++ "react-player": "^3.3.1",
+```
 
 ## 🔗 JIRA Issue
 
