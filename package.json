@@ -1,0 +1,14 @@
+{
+  "name": "@nemrosim/agent-skills",
+  "version": "1.0.0",
+  "description": "Personal agent skills (Claude Code, Cursor, …), installed into projects with the skills CLI",
+  "private": true,
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nemrosim/agent-skills.git"
+  },
+  "files": [
+    "skills"
+  ]
+}
