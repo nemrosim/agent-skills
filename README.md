@@ -14,7 +14,7 @@ The skills are generic. Anything specific to a project (the pull request templat
 Install a release by its tag, as a dev dependency, and link its skills:
 
 ```bash
-npm install -D "github:nemrosim/agent-skills#v1.1.0"
+npm install -D "github:nemrosim/agent-skills#v1.3.0"
 npx agent-skills link
 ```
 
@@ -51,7 +51,7 @@ The `.claude/skills` and `.cursor/skills` links can be committed or ignored: the
 
 ```bash
 git ls-remote --tags https://github.com/nemrosim/agent-skills   # released versions
-npm install -D "github:nemrosim/agent-skills#v1.2.0"            # move to one
+npm install -D "github:nemrosim/agent-skills#v1.3.0"            # move to one
 npx agent-skills link                                           # update the links
 ```
 
@@ -65,7 +65,7 @@ npx agent-skills link                                           # update the lin
 4. Commit, tag and push:
 
    ```bash
-   git commit -am "chore: release v1.2.0"
-   git tag v1.2.0
+   git commit -am "chore: release v1.3.0"
+   git tag v1.3.0
    git push && git push --tags
    ```

@@ -56,6 +56,7 @@ Answer every item for the changes as a whole. For the items above:
 - **Unit tests added**: new or changed behaviour has tests, and they pass.
 - **Storybook stories added or updated**: new or changed UI has stories, and they pass.
 - **Doc added or updated**: the design spec and plan, and every living doc that the change affects.
+- **Security reviewed** (only when the project's checklist has it): the project's `security-check` skill ran on the whole change and every finding was fixed, or filed as an issue with the user's OK when it needs work outside the change. A diff can't show that, so if `security-check` hasn't run on these changes, run it now, or leave the item unticked with `— missing: security-check not run`. A change with no runtime effect (only docs and agent rules) is `— not needed: <reason>`.
 
 Tick (`- [x]`) only what the diff shows is done. An item the changes don't need stays unticked with the reason on the same line (`— not needed: …`). An item that was needed but is missing stays unticked with `— missing: …`; say so to the user and don't hide it.
 

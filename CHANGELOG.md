@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- `draft-pr` explains how to answer a **Security reviewed** checklist item: tick it only after the project's `security-check` ran clean on the whole change, otherwise run it or mark the item missing. Projects without the item are unaffected.
+
 ## 1.2.0
 
 - `draft-pr` fills the template's Changes section with the node packages added, removed or moved to another version, as a `diff` block.
