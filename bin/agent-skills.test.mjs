@@ -113,6 +113,51 @@ describe('linkSkills', () => {
     }
   });
 
+  it('removes the links of a dropped skill after a pnpm upgrade moves the package folder', () => {
+    const getPnpmSkillsDir = (args) => {
+      return path.join(
+        projectDir,
+        'node_modules/.pnpm',
+        `@nemrosim+agent-skills@${args.version}`,
+        'node_modules/@nemrosim/agent-skills/skills',
+      );
+    };
+    const oldSkillsDir = getPnpmSkillsDir({ version: 'aaa111' });
+    const newSkillsDir = getPnpmSkillsDir({ version: 'bbb222' });
+    writeSkill({ dir: oldSkillsDir, name: 'draft-pr' });
+    writeSkill({ dir: oldSkillsDir, name: 'old-skill' });
+    writeSkill({ dir: newSkillsDir, name: 'draft-pr' });
+    linkSkills({ projectDir, skillsDir: oldSkillsDir });
+
+    linkSkills({ projectDir, skillsDir: newSkillsDir });
+
+    for (const dir of ['.agents/skills', '.claude/skills', '.cursor/skills']) {
+      assert.equal(fs.existsSync(path.join(projectDir, dir, 'old-skill')), false);
+    }
+    assert.equal(
+      fs.readlinkSync(path.join(projectDir, '.agents/skills/draft-pr')),
+      path.relative(path.join(projectDir, '.agents/skills'), path.join(newSkillsDir, 'draft-pr')),
+    );
+  });
+
+  it("keeps an agent folder's own link when the package drops a skill of that name", () => {
+    writeSkill({ dir: skillsDir, name: 'old-skill' });
+    linkSkills({ projectDir, skillsDir });
+    writeSkill({ dir: path.join(projectDir, 'vendor'), name: 'old-skill' });
+    fs.unlinkSync(path.join(projectDir, '.cursor/skills/old-skill'));
+    fs.symlinkSync('../../vendor/old-skill', path.join(projectDir, '.cursor/skills/old-skill'));
+    fs.rmSync(path.join(skillsDir, 'old-skill'), { recursive: true });
+
+    linkSkills({ projectDir, skillsDir });
+
+    assert.equal(fs.existsSync(path.join(projectDir, '.agents/skills/old-skill')), false);
+    assert.equal(fs.existsSync(path.join(projectDir, '.claude/skills/old-skill')), false);
+    assert.equal(
+      fs.readlinkSync(path.join(projectDir, '.cursor/skills/old-skill')),
+      '../../vendor/old-skill',
+    );
+  });
+
   it('leaves links to other skills alone', () => {
     writeSkill({ dir: skillsDir, name: 'draft-pr' });
     writeSkill({ dir: path.join(projectDir, 'vendor'), name: 'other' });
@@ -122,5 +167,60 @@ describe('linkSkills', () => {
     linkSkills({ projectDir, skillsDir });
 
     assert.equal(fs.readlinkSync(path.join(projectDir, '.agents/skills/other')), '../../vendor/other');
+  });
+});
+
+/**
+ * Projects install this package from GitHub. pnpm and npm prepare a git-hosted
+ * package when they fetch it: a `prepare` script, or `prepack` / `prepublish` /
+ * `publish` without a `main` file, makes them install the package's own
+ * dependencies and run the script on the project's machine, past settings like
+ * pnpm's `onlyBuiltDependencies`. Keep the manifest free of both.
+ */
+describe('package.json', () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+  );
+
+  it('has no lifecycle scripts', () => {
+    const lifecycleScripts = [
+      'preinstall',
+      'install',
+      'postinstall',
+      'prepare',
+      'prepack',
+      'postpack',
+      'prepublish',
+      'prepublishOnly',
+      'publish',
+      'postpublish',
+      'preprepare',
+      'postprepare',
+    ];
+
+    assert.deepEqual(
+      Object.keys(manifest.scripts ?? {}).filter((name) => {
+        return lifecycleScripts.includes(name);
+      }),
+      [],
+    );
+  });
+
+  it('has no dependencies of any kind', () => {
+    const dependencyFields = [
+      'dependencies',
+      'devDependencies',
+      'optionalDependencies',
+      'peerDependencies',
+      'bundleDependencies',
+      'bundledDependencies',
+    ];
+
+    assert.deepEqual(
+      dependencyFields.filter((field) => {
+        return field in manifest;
+      }),
+      [],
+    );
   });
 });

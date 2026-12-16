@@ -22,11 +22,17 @@ export const SHARED_DIR = '.agents/skills';
 export const AGENT_DIRS = ['.claude/skills', '.cursor/skills'];
 const SKILL_FILE = 'SKILL.md';
 
-const PACKAGE_SKILLS_DIR = path.join(
+const PACKAGE_DIR = path.join(
   path.dirname(fs.realpathSync(fileURLToPath(import.meta.url))),
   '..',
-  'skills',
 );
+const PACKAGE_SKILLS_DIR = path.join(PACKAGE_DIR, 'skills');
+
+/** The end of every path to this package's skills: `@nemrosim/agent-skills/skills`. */
+const PACKAGE_SKILLS_TAIL = [
+  ...JSON.parse(fs.readFileSync(path.join(PACKAGE_DIR, 'package.json'), 'utf8')).name.split('/'),
+  'skills',
+];
 
 const getEntryStat = (entryPath) => {
   try {
@@ -87,12 +93,15 @@ const ensureLink = (args) => {
   return `linked ${label}`;
 };
 
-/** Removes `linkPath` when it is a symlink; real folders are left alone. */
+/**
+ * Removes `linkPath` when it is a symlink pointing at `target`; real folders,
+ * and links the package didn't make, are left alone.
+ */
 const removeLink = (args) => {
-  const { linkPath, label } = args;
+  const { linkPath, target, label } = args;
   const stat = getEntryStat(linkPath);
 
-  if (!stat || !stat.isSymbolicLink()) {
+  if (!stat || !stat.isSymbolicLink() || fs.readlinkSync(linkPath) !== target) {
     return undefined;
   }
 
@@ -102,19 +111,29 @@ const removeLink = (args) => {
 };
 
 /**
- * Shared links that point into `skillsDir` at a skill it no longer has: a
- * skill dropped from the package, or a link left from an older install.
+ * True when `linkTarget` points at a skill folder of this package, whichever
+ * version: `<...>/@nemrosim/agent-skills/skills/<name>`. Under pnpm the
+ * package's real folder holds its version or commit
+ * (`.pnpm/@nemrosim+agent-skills@<version>/node_modules/@nemrosim/agent-skills`),
+ * so after an upgrade an old link points into an older folder than this one.
+ */
+const isPackageSkillTarget = (args) => {
+  const segments = path.normalize(path.dirname(args.linkTarget)).split(path.sep);
+
+  return segments.slice(-PACKAGE_SKILLS_TAIL.length).join('/') === PACKAGE_SKILLS_TAIL.join('/');
+};
+
+/**
+ * Shared links to a skill of this package that its current version no longer
+ * has: a skill dropped from the package, or a link left from an older install.
  */
 const getStaleSkillNames = (args) => {
-  const { projectDir, skillsDir, skillNames } = args;
+  const { projectDir, skillNames } = args;
   const sharedPath = path.join(projectDir, SHARED_DIR);
 
   if (!fs.existsSync(sharedPath)) {
     return [];
   }
-
-  /** Links are written relative to the shared folder, so compare that text. */
-  const packageTarget = path.relative(sharedPath, skillsDir);
 
   return fs.readdirSync(sharedPath).filter((name) => {
     const linkPath = path.join(sharedPath, name);
@@ -124,7 +143,7 @@ const getStaleSkillNames = (args) => {
       return false;
     }
 
-    return path.dirname(fs.readlinkSync(linkPath)) === packageTarget;
+    return isPackageSkillTarget({ linkTarget: fs.readlinkSync(linkPath) });
   });
 };
 
@@ -155,12 +174,23 @@ export const linkSkills = (args) => {
     }
   }
 
-  for (const name of getStaleSkillNames({ projectDir, skillsDir, skillNames })) {
-    for (const dir of [SHARED_DIR, ...AGENT_DIRS]) {
+  for (const name of getStaleSkillNames({ projectDir, skillNames })) {
+    const sharedLinkPath = path.join(sharedPath, name);
+
+    messages.push(
+      removeLink({
+        linkPath: sharedLinkPath,
+        target: fs.readlinkSync(sharedLinkPath),
+        label: `${SHARED_DIR}/${name} (no longer in the package)`,
+      }),
+    );
+
+    for (const agentDir of AGENT_DIRS) {
       messages.push(
         removeLink({
-          linkPath: path.join(projectDir, dir, name),
-          label: `${dir}/${name} (no longer in the package)`,
+          linkPath: path.join(projectDir, agentDir, name),
+          target: path.join('..', '..', SHARED_DIR, name),
+          label: `${agentDir}/${name} (no longer in the package)`,
         }),
       );
     }
